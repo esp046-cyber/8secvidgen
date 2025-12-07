@@ -1,0 +1,1277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>8s Video Prompt Generator</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            color: #333;
+        }
+
+        .container {
+            max-width: 500px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            font-size: 28px;
+            margin-bottom: 8px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+        }
+
+        .header p {
+            font-size: 14px;
+            opacity: 0.9;
+        }
+
+        .card {
+            background: white;
+            border-radius: 20px;
+            padding: 24px;
+            margin-bottom: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+
+        .input-group {
+            margin-bottom: 20px;
+        }
+
+        .input-group label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #555;
+            font-size: 14px;
+        }
+
+        .input-group input,
+        .input-group textarea,
+        .input-group select {
+            width: 100%;
+            padding: 14px;
+            border: 2px solid #e0e0e0;
+            border-radius: 12px;
+            font-size: 15px;
+            transition: all 0.3s;
+            font-family: inherit;
+        }
+
+        .input-group input:focus,
+        .input-group textarea:focus,
+        .input-group select:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .input-group textarea {
+            resize: vertical;
+            min-height: 100px;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 16px;
+            border: none;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            margin-bottom: 12px;
+        }
+
+        .btn-primary:active {
+            transform: scale(0.98);
+        }
+
+        .btn-secondary {
+            background: #f5f5f5;
+            color: #666;
+        }
+
+        .btn-secondary:active {
+            transform: scale(0.98);
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .result-box {
+            background: #f8f9ff;
+            border: 2px solid #667eea;
+            border-radius: 12px;
+            padding: 16px;
+            margin-top: 20px;
+            display: none;
+        }
+
+        .result-box.show {
+            display: block;
+            animation: slideIn 0.3s ease-out;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .result-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+
+        .result-header h3 {
+            color: #667eea;
+            font-size: 16px;
+        }
+
+        .copy-btn {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 8px;
+            font-size: 13px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .copy-btn:active {
+            transform: scale(0.95);
+        }
+
+        .result-text {
+            color: #333;
+            line-height: 1.6;
+            font-size: 15px;
+        }
+
+        .history {
+            margin-top: 20px;
+        }
+
+        .history-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+
+        .history-header h3 {
+            color: #555;
+            font-size: 16px;
+        }
+
+        .clear-history {
+            background: none;
+            border: none;
+            color: #dc3545;
+            font-size: 13px;
+            cursor: pointer;
+            text-decoration: underline;
+        }
+
+        .history-item {
+            background: #f8f9fa;
+            padding: 12px;
+            border-radius: 10px;
+            margin-bottom: 10px;
+            font-size: 14px;
+            line-height: 1.5;
+            cursor: pointer;
+            transition: all 0.2s;
+            border: 2px solid transparent;
+        }
+
+        .history-item:active {
+            transform: scale(0.98);
+            border-color: #667eea;
+        }
+
+        .history-empty {
+            text-align: center;
+            color: #999;
+            font-size: 14px;
+            padding: 20px;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+            color: #667eea;
+        }
+
+        .loading.show {
+            display: block;
+        }
+
+        .spinner {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 10px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .style-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .style-btn {
+            padding: 10px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            background: white;
+            font-size: 13px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .style-btn.active {
+            border-color: #667eea;
+            background: #f8f9ff;
+            color: #667eea;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎬 8s Video Prompt</h1>
+            <p>Generate AI-powered video prompts instantly</p>
+        </div>
+
+        <div class="card">
+            <div class="input-group">
+                <label>What's your video about?</label>
+                <select id="ideaSelect">
+                    <option value="">-- Quick Ideas (or type your own below) --</option>
+                    <optgroup label="🌆 Urban & City">
+                        <option value="A person walking through a neon-lit cyberpunk city at night">Cyberpunk city walk</option>
+                        <option value="Time-lapse of city traffic flowing through busy intersection">City traffic flow</option>
+                        <option value="Street performer juggling fire in crowded plaza">Fire juggling performance</option>
+                        <option value="Graffiti artist spray painting a vibrant mural on brick wall">Street art creation</option>
+                        <option value="Parkour athlete jumping between rooftops at dusk">Rooftop parkour</option>
+                        <option value="Subway train rushing through underground tunnel">Subway tunnel rush</option>
+                        <option value="Window cleaner working on skyscraper with city view below">Skyscraper window cleaning</option>
+                        <option value="Bustling night market with glowing lanterns and crowds">Night market scene</option>
+                        <option value="Taxi cab speeding through rainy city streets at night">Rainy taxi ride</option>
+                        <option value="Steam rising from manhole covers on cold morning">City steam vents</option>
+                    </optgroup>
+                    <optgroup label="🌊 Nature & Ocean">
+                        <option value="Ocean waves crashing on a rocky shore at sunset">Ocean waves at sunset</option>
+                        <option value="Underwater shot of colorful tropical fish swimming through coral reef">Coral reef underwater</option>
+                        <option value="Waterfall cascading down moss-covered rocks in rainforest">Rainforest waterfall</option>
+                        <option value="Whale breaching and splashing back into the ocean">Whale breaching</option>
+                        <option value="Dolphins racing alongside a boat in crystal clear water">Dolphins racing boat</option>
+                        <option value="Sea turtle gliding gracefully through turquoise waters">Sea turtle swimming</option>
+                        <option value="Jellyfish pulsing and floating in bioluminescent water">Glowing jellyfish</option>
+                        <option value="Seagulls diving to catch fish from ocean surface">Seagulls fishing</option>
+                        <option value="Tide pools with starfish and anemones at low tide">Tide pool life</option>
+                        <option value="Massive ocean wave curling into perfect barrel">Perfect wave barrel</option>
+                    </optgroup>
+                    <optgroup label="🍳 Food & Cooking">
+                        <option value="A chef preparing a gourmet dish in slow motion">Chef cooking in slow-mo</option>
+                        <option value="A coffee being poured in extreme close-up">Coffee pour close-up</option>
+                        <option value="Chocolate lava cake being cut open with melting center">Lava cake reveal</option>
+                        <option value="Pizza dough being tossed and spun in the air">Pizza dough toss</option>
+                        <option value="Sushi chef slicing fresh sashimi with precision">Sushi preparation</option>
+                        <option value="Ice cream scoops melting under warm lighting">Ice cream melting</option>
+                        <option value="Steak sizzling on hot grill with flames rising">Steak on grill</option>
+                        <option value="Pancake batter being poured creating perfect circle">Pancake pour</option>
+                        <option value="Wine being swirled in glass with light shining through">Wine glass swirl</option>
+                        <option value="Burger ingredients stacking in mid-air assembly">Burger stack assembly</option>
+                        <option value="Honey dripping slowly onto stack of pancakes">Honey drip</option>
+                        <option value="Noodles being pulled and stretched by ramen chef">Ramen noodle pull</option>
+                    </optgroup>
+                    <optgroup label="🌸 Plants & Time-lapse">
+                        <option value="Time-lapse of flowers blooming in a garden">Flowers blooming time-lapse</option>
+                        <option value="Dandelion seeds floating away in the wind">Dandelion seeds floating</option>
+                        <option value="Mushrooms growing from forest floor in time-lapse">Mushroom growth time-lapse</option>
+                        <option value="Cherry blossom petals falling in spring breeze">Cherry blossoms falling</option>
+                        <option value="Sunflower following the sun across the sky">Sunflower tracking sun</option>
+                        <option value="Vines growing and wrapping around trellis">Vine growth time-lapse</option>
+                        <option value="Autumn leaves changing colors and falling">Autumn leaf transformation</option>
+                        <option value="Cactus flower opening in desert dawn">Desert cactus bloom</option>
+                    </optgroup>
+                    <optgroup label="🚁 Aerial & Drone">
+                        <option value="A drone flying through a misty forest">Drone through forest</option>
+                        <option value="Aerial view swooping over mountain peaks and valleys">Mountain aerial swoop</option>
+                        <option value="Bird's eye view of winding river through canyon">River canyon aerial</option>
+                        <option value="Drone shot spiraling around ancient castle ruins">Castle spiral shot</option>
+                        <option value="Flying low over golden wheat fields at sunset">Wheat field flyover</option>
+                        <option value="Circling around lighthouse on rocky coastal cliff">Lighthouse circle shot</option>
+                        <option value="Descending through layers of clouds toward earth">Cloud descent</option>
+                        <option value="Tracking along desert sand dunes from above">Sand dune tracking</option>
+                    </optgroup>
+                    <optgroup label="⚡ Weather & Sky">
+                        <option value="Lightning striking during a thunderstorm">Lightning storm</option>
+                        <option value="Northern lights dancing across the arctic sky">Northern lights display</option>
+                        <option value="Rain drops falling on window glass">Rain on window</option>
+                        <option value="Clouds rolling over mountain peaks at sunrise">Mountain clouds sunrise</option>
+                        <option value="Tornado forming in dramatic stormy sky">Tornado formation</option>
+                        <option value="Sun setting behind silhouetted mountains">Mountain sunset silhouette</option>
+                        <option value="Fog rolling through city streets in early morning">Morning fog rolling</option>
+                        <option value="Snowflakes falling in front of street lamp at night">Snowflakes at night</option>
+                        <option value="Rainbow appearing after storm clears">Rainbow emergence</option>
+                        <option value="Time-lapse of storm clouds gathering and darkening">Storm clouds gathering</option>
+                        <option value="Morning dew drops on spider web with sunrise backlight">Dew on spider web</option>
+                        <option value="Hailstones bouncing off car windshield">Hailstorm impact</option>
+                    </optgroup>
+                    <optgroup label="💃 Dance & Performance">
+                        <option value="A dancer performing in an empty theater">Dancer in theater</option>
+                        <option value="Ballet dancer spinning in graceful pirouette">Ballet pirouette</option>
+                        <option value="Break dancer performing power moves on cardboard">Breakdance power moves</option>
+                        <option value="Contemporary dancer leaping through dusty spotlight">Contemporary dance leap</option>
+                        <option value="Flamenco dancer's feet tapping rapid footwork">Flamenco footwork</option>
+                        <option value="Ice skater performing spinning jump on rink">Figure skating jump</option>
+                        <option value="Tango dancers in dramatic red lighting">Tango performance</option>
+                        <option value="Hip hop crew performing synchronized routine">Hip hop crew sync</option>
+                    </optgroup>
+                    <optgroup label="🎨 Art & Creative">
+                        <option value="Colorful paint mixing and swirling in water">Paint swirling in water</option>
+                        <option value="Ink drop spreading and blooming in clear water">Ink drop in water</option>
+                        <option value="Artist's hands molding clay on pottery wheel">Pottery wheel shaping</option>
+                        <option value="Origami crane being folded from paper">Origami crane folding</option>
+                        <option value="Calligraphy brush creating elegant strokes">Calligraphy writing</option>
+                        <option value="Glass blower shaping molten glass with breath">Glass blowing craft</option>
+                        <option value="Marble sculpture being chiseled by artist">Marble sculpting</option>
+                        <option value="Digital artist drawing on tablet with glowing stylus">Digital art creation</option>
+                        <option value="Weaver working on colorful textile loom">Textile weaving</option>
+                        <option value="Sand mandala being carefully created with colored sand">Sand mandala creation</option>
+                    </optgroup>
+                    <optgroup label="🏃 Sports & Action">
+                        <option value="A skateboarding doing tricks in a skatepark">Skateboard tricks</option>
+                        <option value="Surfer riding massive wave at golden hour">Surfer on big wave</option>
+                        <option value="Basketball player dunking in slow motion">Basketball slam dunk</option>
+                        <option value="Mountain biker jumping over rocky terrain">Mountain bike jump</option>
+                        <option value="Rock climber scaling steep cliff face">Rock climbing ascent</option>
+                        <option value="Soccer player scoring goal with bicycle kick">Bicycle kick goal</option>
+                        <option value="Gymnast performing complex floor routine flip">Gymnastics floor flip</option>
+                        <option value="Snowboarder carving fresh powder down mountain">Snowboard powder carving</option>
+                        <option value="Tennis player serving ball with power">Tennis power serve</option>
+                        <option value="Runner sprinting through finish line tape">Sprint finish line</option>
+                        <option value="Boxer landing knockout punch in ring">Boxing knockout punch</option>
+                        <option value="Skier racing downhill in slalom course">Slalom ski racing</option>
+                    </optgroup>
+                    <optgroup label="🐦 Animals & Wildlife">
+                        <option value="A bird taking flight in slow motion">Bird taking flight</option>
+                        <option value="Cheetah running at full speed across savanna">Cheetah sprint</option>
+                        <option value="Hummingbird hovering near colorful flower">Hummingbird hovering</option>
+                        <option value="Pack of wolves running through snowy forest">Wolves in snow</option>
+                        <option value="Eagle swooping down to catch fish from lake">Eagle catching fish</option>
+                        <option value="Lion pride resting under acacia tree at sunset">Lion pride resting</option>
+                        <option value="Penguin colony sliding on ice into ocean">Penguins sliding</option>
+                        <option value="Butterfly emerging from chrysalis in time-lapse">Butterfly emergence</option>
+                        <option value="Monkey swinging through jungle canopy">Monkey swinging</option>
+                        <option value="Bear catching salmon in rushing river">Bear fishing salmon</option>
+                        <option value="Owl rotating head and staring at camera">Owl head rotation</option>
+                        <option value="Chameleon changing colors on tree branch">Chameleon color change</option>
+                    </optgroup>
+                    <optgroup label="🚗 Vehicles & Travel">
+                        <option value="A car driving on a winding mountain road">Mountain road drive</option>
+                        <option value="Motorcycle speeding through tunnel with light trails">Motorcycle tunnel ride</option>
+                        <option value="Train passing through scenic countryside landscape">Train through countryside</option>
+                        <option value="Hot air balloon floating over misty valley">Hot air balloon flight</option>
+                        <option value="Helicopter landing on rooftop helipad at dusk">Helicopter rooftop landing</option>
+                        <option value="Sailboat cutting through blue ocean waves">Sailboat ocean sailing</option>
+                        <option value="Vintage car cruising along coastal highway">Vintage coastal drive</option>
+                        <option value="Cable car ascending steep mountain slope">Cable car mountain ride</option>
+                        <option value="Formula 1 race car speeding around track corner">F1 corner drift</option>
+                        <option value="Gondola gliding through Venice canal at sunset">Venice gondola ride</option>
+                    </optgroup>
+                    <optgroup label="🎆 Celebration & Events">
+                        <option value="Fireworks exploding over a city skyline">Fireworks over city</option>
+                        <option value="Confetti bursting in celebration with slow motion">Confetti burst</option>
+                        <option value="Sparklers being waved creating light patterns">Sparkler light trails</option>
+                        <option value="Champagne bottle popping with foam spraying">Champagne pop</option>
+                        <option value="Birthday candles being blown out on cake">Candles blown out</option>
+                        <option value="Wedding couple's first dance under string lights">Wedding first dance</option>
+                        <option value="New Year's Eve countdown with crowd cheering">NYE countdown</option>
+                        <option value="Balloons releasing into sky at festival">Balloon release</option>
+                    </optgroup>
+                    <optgroup label="🌌 Space & Sci-Fi">
+                        <option value="Spaceship flying through asteroid field">Asteroid field navigation</option>
+                        <option value="Planet Earth rotating with city lights visible">Earth rotation view</option>
+                        <option value="Astronaut floating in zero gravity with Earth backdrop">Astronaut spacewalk</option>
+                        <option value="Comet streaking across starry night sky">Comet across stars</option>
+                        <option value="Rocket launching into space with flames and smoke">Rocket launch</option>
+                        <option value="Space station orbiting above Earth's atmosphere">Space station orbit</option>
+                        <option value="Galaxy spiral arms rotating in cosmic void">Spiral galaxy rotation</option>
+                        <option value="Meteor shower lighting up desert night sky">Meteor shower display</option>
+                    </optgroup>
+                    <optgroup label="🏛️ Architecture & Landmarks">
+                        <option value="Eiffel Tower illuminating at night with light show">Eiffel Tower lights</option>
+                        <option value="Ancient temple ruins with sun rays piercing through">Temple sun rays</option>
+                        <option value="Modern glass skyscraper reflecting clouds">Skyscraper cloud reflection</option>
+                        <option value="Gothic cathedral interior with stained glass light">Cathedral stained glass</option>
+                        <option value="Bridge illuminated at night with traffic flowing">Bridge night traffic</option>
+                        <option value="Pyramid of Giza with stars rotating overhead">Pyramid star rotation</option>
+                    </optgroup>
+                    <optgroup label="🎭 Fantasy & Magical">
+                        <option value="Dragon breathing fire against moonlit sky">Dragon fire breath</option>
+                        <option value="Fairy flying through enchanted forest with glowing particles">Fairy in enchanted forest</option>
+                        <option value="Magic spell with glowing runes circling caster">Magic spell casting</option>
+                        <option value="Phoenix rising from flames in rebirth">Phoenix rebirth flames</option>
+                        <option value="Crystal ball revealing swirling mystical visions">Crystal ball visions</option>
+                        <option value="Mermaid swimming through underwater kingdom">Mermaid underwater realm</option>
+                    </optgroup>
+                    <optgroup label="🎸 Music & Instruments">
+                        <option value="Guitar strings vibrating in extreme slow motion">Guitar strings vibrating</option>
+                        <option value="Drummer playing intense solo under dramatic lighting">Drum solo performance</option>
+                        <option value="Pianist's hands flowing across keys in concert">Piano hands flowing</option>
+                        <option value="DJ scratching vinyl records at turntables">DJ scratching vinyl</option>
+                        <option value="Violin bow creating dust particles in spotlight">Violin bow dust</option>
+                        <option value="Orchestra conductor leading dramatic crescendo">Orchestra crescendo</option>
+                    </optgroup>
+                    <optgroup label="💎 Luxury & Fashion">
+                        <option value="Diamond jewelry sparkling under rotating lights">Diamond sparkle rotation</option>
+                        <option value="Fashion model walking runway in elegant gown">Runway model walk</option>
+                        <option value="Luxury watch mechanism with gears in motion">Watch mechanism closeup</option>
+                        <option value="Perfume bottle with mist spraying in slow motion">Perfume mist spray</option>
+                        <option value="Silk fabric flowing and rippling in wind">Silk fabric flow</option>
+                        <option value="Gold coins falling and stacking in slow motion">Gold coins falling</option>
+                    </optgroup>
+                    <optgroup label="🔬 Science & Technology">
+                        <option value="DNA helix rotating with glowing connections">DNA helix rotation</option>
+                        <option value="Robot arm assembling microchip components">Robot assembling chip</option>
+                        <option value="Chemical reaction creating colorful explosion">Chemical reaction explosion</option>
+                        <option value="Brain neural networks lighting up with activity">Brain neurons firing</option>
+                        <option value="Holographic interface with floating data screens">Holographic interface</option>
+                        <option value="3D printer creating object layer by layer">3D printing process</option>
+                    </optgroup>
+                    <optgroup label="🎮 Gaming & Esports">
+                        <option value="Gamer's hands rapidly clicking mouse and keyboard">Gamer hands closeup</option>
+                        <option value="VR player reacting to virtual reality environment">VR player immersed</option>
+                        <option value="Esports team celebrating tournament victory">Esports victory celebration</option>
+                        <option value="Game character performing epic combat move">Epic game combat</option>
+                        <option value="Retro arcade cabinet glowing in dark room">Retro arcade glow</option>
+                        <option value="Racing game with neon track and speed trails">Neon racing game</option>
+                        <option value="Mobile gamer achieving victory on smartphone">Mobile gaming win</option>
+                    </optgroup>
+                    <optgroup label="🏖️ Beach & Tropical">
+                        <option value="Palm trees swaying in gentle ocean breeze">Palm trees swaying</option>
+                        <option value="Footprints in sand being washed away by waves">Footprints washing away</option>
+                        <option value="Tropical sunset with silhouette of island">Tropical island sunset</option>
+                        <option value="Beach bonfire crackling under starry sky">Beach bonfire night</option>
+                        <option value="Coconut falling and splashing into pool">Coconut splash</option>
+                        <option value="Hammock swinging between two palm trees">Hammock swaying</option>
+                        <option value="Surfer paddling out through morning waves">Surfer paddling out</option>
+                        <option value="Beach volleyball player diving for save">Beach volleyball dive</option>
+                    </optgroup>
+                    <optgroup label="🌾 Rural & Countryside">
+                        <option value="Farmer walking through golden wheat field at sunset">Farmer in wheat field</option>
+                        <option value="Windmill blades rotating against blue sky">Windmill spinning</option>
+                        <option value="Tractor plowing rows in fertile farmland">Tractor plowing field</option>
+                        <option value="Chickens pecking around rustic barnyard">Barnyard chickens</option>
+                        <option value="Scarecrow standing in corn field at dusk">Scarecrow in cornfield</option>
+                        <option value="Bicycle leaning against old barn wall">Bicycle at barn</option>
+                        <option value="Horse galloping freely across open meadow">Horse running meadow</option>
+                        <option value="Sunset over rolling hills with grazing sheep">Sheep on hillside</option>
+                    </optgroup>
+                    <optgroup label="🏔️ Mountain & Winter">
+                        <option value="Avalanche tumbling down snowy mountain slope">Avalanche cascade</option>
+                        <option value="Ice crystals forming on frozen lake surface">Ice crystals forming</option>
+                        <option value="Skier creating powder spray in deep snow">Powder spray skiing</option>
+                        <option value="Mountain goat climbing steep rocky cliff">Mountain goat climbing</option>
+                        <option value="Icicles dripping and melting in sunlight">Icicles melting</option>
+                        <option value="Cabin with smoke rising from chimney in snow">Snowy cabin smoke</option>
+                        <option value="Snowmobile racing across frozen tundra">Snowmobile racing</option>
+                        <option value="Frozen waterfall with ice formations">Frozen waterfall ice</option>
+                    </optgroup>
+                    <optgroup label="🌵 Desert & Arid">
+                        <option value="Sand dunes rippling in desert wind">Sand dunes rippling</option>
+                        <option value="Camel caravan crossing vast desert landscape">Camel caravan desert</option>
+                        <option value="Scorpion crawling over desert rocks at night">Desert scorpion crawl</option>
+                        <option value="Mirage shimmering on hot desert highway">Desert mirage highway</option>
+                        <option value="Tumbleweed rolling across dusty desert plain">Tumbleweed rolling</option>
+                        <option value="Desert storm approaching with dust clouds">Desert dust storm</option>
+                        <option value="Oasis with palm trees in desert landscape">Desert oasis scene</option>
+                        <option value="Lizard basking on sun-heated rock">Desert lizard basking</option>
+                    </optgroup>
+                    <optgroup label="🌳 Forest & Jungle">
+                        <option value="Deer walking through misty forest at dawn">Deer in misty forest</option>
+                        <option value="Sunbeams piercing through dense forest canopy">Forest sunbeams</option>
+                        <option value="Moss growing on ancient tree trunk closeup">Moss on tree bark</option>
+                        <option value="Stream flowing over rocks in forest">Forest stream flow</option>
+                        <option value="Owl perched on branch in moonlit forest">Moonlit forest owl</option>
+                        <option value="Fireflies glowing in dark forest evening">Forest fireflies glow</option>
+                        <option value="Fox sneaking through autumn woodland">Fox in woodland</option>
+                        <option value="Ferns unfurling in rainforest understory">Ferns unfurling</option>
+                    </optgroup>
+                    <optgroup label="🎪 Entertainment & Shows">
+                        <option value="Circus acrobat performing on high trapeze">Trapeze acrobat swing</option>
+                        <option value="Magician pulling rabbit from top hat">Magic rabbit reveal</option>
+                        <option value="Stand-up comedian under spotlight on stage">Comedian spotlight</option>
+                        <option value="Theatre curtains opening to reveal stage">Theatre curtains open</option>
+                        <option value="Clown juggling colorful balls">Clown juggling act</option>
+                        <option value="Carnival ride spinning with lights at night">Carnival ride lights</option>
+                        <option value="Opera singer performing dramatic aria">Opera dramatic performance</option>
+                        <option value="Puppet show with marionettes on strings">Marionette puppet show</option>
+                    </optgroup>
+                    <optgroup label="🏥 Medical & Healthcare">
+                        <option value="Heart monitor displaying rhythmic heartbeat">Heart monitor beeping</option>
+                        <option value="Surgeon's hands performing delicate operation">Surgical hands working</option>
+                        <option value="Blood cells flowing through artery visualization">Blood cells flowing</option>
+                        <option value="X-ray scan revealing skeletal structure">X-ray scan reveal</option>
+                        <option value="Vaccine injection in slow motion closeup">Vaccine injection closeup</option>
+                        <option value="Microscope view of dividing cells">Cells dividing microscope</option>
+                    </optgroup>
+                    <optgroup label="✈️ Aviation & Flight">
+                        <option value="Fighter jet breaking sound barrier with vapor cone">Sonic boom vapor cone</option>
+                        <option value="Airplane taking off during golden hour">Golden hour takeoff</option>
+                        <option value="Parachutist freefalling through clouds">Skydiver freefalling</option>
+                        <option value="Helicopter blades spinning creating wind">Helicopter blade spin</option>
+                        <option value="Hang glider soaring over coastal cliffs">Hang glider soaring</option>
+                        <option value="Air show with planes trailing colored smoke">Airshow smoke trails</option>
+                        <option value="Drone racing through obstacle course">Drone race course</option>
+                        <option value="Wingsuit flyer gliding close to mountain">Wingsuit mountain flight</option>
+                    </optgroup>
+                    <optgroup label="🎓 Education & Learning">
+                        <option value="Student's hand writing notes in notebook">Hand writing notes</option>
+                        <option value="Chalkboard with equations being solved">Chalkboard equations</option>
+                        <option value="Books stacking and falling in library">Books stacking falling</option>
+                        <option value="Globe spinning showing world continents">Globe spinning rotation</option>
+                        <option value="Graduation cap being tossed in air">Graduation cap toss</option>
+                        <option value="Chemistry experiment creating colorful reaction">Chemistry class experiment</option>
+                        <option value="Child learning to read with finger on book">Child learning read</option>
+                    </optgroup>
+                    <optgroup label="🏭 Industrial & Manufacturing">
+                        <option value="Factory assembly line with robotic arms">Factory robotic assembly</option>
+                        <option value="Molten metal being poured into cast">Molten metal pour</option>
+                        <option value="Sparks flying from welding torch">Welding sparks flying</option>
+                        <option value="Gears and cogs rotating in machinery">Gears rotating mechanism</option>
+                        <option value="Conveyor belt moving products through factory">Conveyor belt products</option>
+                        <option value="Blacksmith hammering glowing hot metal">Blacksmith forging metal</option>
+                        <option value="Printing press rolling with newspapers">Printing press rolling</option>
+                    </optgroup>
+                    <optgroup label="🌺 Flowers & Gardens">
+                        <option value="Rose petals falling in slow motion">Rose petals falling</option>
+                        <option value="Bee collecting pollen from blooming flower">Bee collecting pollen</option>
+                        <option value="Tulip field stretching to horizon in spring">Tulip field horizon</option>
+                        <option value="Water drops on lotus leaf rolling off">Lotus leaf water drops</option>
+                        <option value="Butterfly landing on lavender flower">Butterfly on lavender</option>
+                        <option value="Garden sprinkler creating rainbow mist">Sprinkler rainbow mist</option>
+                        <option value="Gardener planting seeds in rich soil">Planting seeds soil</option>
+                    </optgroup>
+                    <optgroup label="🔥 Fire & Flames">
+                        <option value="Campfire flames dancing in darkness">Campfire flames dancing</option>
+                        <option value="Match striking and igniting in slow motion">Match igniting closeup</option>
+                        <option value="Candle flame flickering in gentle breeze">Candle flame flicker</option>
+                        <option value="Firewood logs burning and crackling">Firewood burning logs</option>
+                        <option value="Fire poi spinning creating light trails">Fire poi spinning</option>
+                        <option value="Blacksmith's forge glowing with hot coals">Forge glowing coals</option>
+                        <option value="Flamethrower shooting burst of fire">Flamethrower burst</option>
+                        <option value="Sunset reflecting like fire on water">Fiery water reflection</option>
+                    </optgroup>
+                    <optgroup label="💧 Water & Liquid">
+                        <option value="Water balloon bursting in super slow motion">Water balloon burst</option>
+                        <option value="Faucet dripping creating ripples in sink">Faucet drip ripples</option>
+                        <option value="Milk being poured into coffee creating swirls">Milk coffee swirls</option>
+                        <option value="Bubble floating and reflecting rainbow colors">Rainbow bubble floating</option>
+                        <option value="Water crown splash from droplet impact">Water crown splash</option>
+                        <option value="Fountain water dancing to music rhythm">Musical fountain dance</option>
+                        <option value="Oil and water separating in glass">Oil water separation</option>
+                        <option value="Diver creating bubbles underwater">Diver bubble stream</option>
+                    </optgroup>
+                    <optgroup label="🎨 Abstract & Patterns">
+                        <option value="Kaleidoscope patterns morphing and changing">Kaleidoscope morphing</option>
+                        <option value="Geometric shapes assembling and transforming">Geometric transformation</option>
+                        <option value="Fractal patterns zooming infinitely inward">Fractal zoom infinite</option>
+                        <option value="Light prism creating rainbow spectrum">Prism rainbow spectrum</option>
+                        <option value="Liquid marble swirling abstract patterns">Liquid marble swirl</option>
+                        <option value="Neon lines flowing in digital space">Neon lines flowing</option>
+                        <option value="Particles forming and dispersing shape">Particle shape formation</option>
+                        <option value="Mirror reflections creating infinite tunnel">Mirror infinite tunnel</option>
+                    </optgroup>
+                    <optgroup label="👶 Family & Children">
+                        <option value="Baby's first steps with parents watching">Baby first steps</option>
+                        <option value="Children playing on playground swing set">Kids on swings</option>
+                        <option value="Family picnic in sunny park setting">Family picnic park</option>
+                        <option value="Toddler blowing dandelion seeds in air">Toddler blowing dandelion</option>
+                        <option value="Dad teaching child to ride bicycle">Learning ride bike</option>
+                        <option value="Siblings laughing and playing together">Siblings playing laughing</option>
+                        <option value="Grandparents reading storybook to child">Grandparents reading story</option>
+                    </optgroup>
+                    <optgroup label="🐾 Pets & Domestic Animals">
+                        <option value="Puppy playing with chew toy">Puppy with toy</option>
+                        <option value="Cat stretching and yawning after nap">Cat stretching yawn</option>
+                        <option value="Dog catching frisbee in mid-air">Dog frisbee catch</option>
+                        <option value="Kitten pouncing on moving string">Kitten pouncing string</option>
+                        <option value="Parrot mimicking human speech">Parrot talking mimicking</option>
+                        <option value="Goldfish swimming in aquarium">Goldfish aquarium swim</option>
+                        <option value="Rabbit hopping through garden">Rabbit hopping garden</option>
+                        <option value="Dog shaking water off fur in slow motion">Dog shaking water</option>
+                    </optgroup>
+                    <optgroup label="🌃 Night & Evening">
+                        <option value="City skyline transitioning from day to night">Day to night transition</option>
+                        <option value="Street lamp turning on at dusk">Street lamp lighting</option>
+                        <option value="Bats flying from cave at twilight">Bats flying twilight</option>
+                        <option value="Neon signs flickering in rainy street">Neon signs rain</option>
+                        <option value="Moon rising over dark horizon">Moonrise over horizon</option>
+                        <option value="Car headlights on foggy night road">Headlights foggy road</option>
+                        <option value="Lantern festival with floating lights">Floating lanterns night</option>
+                        <option value="Nightclub with laser lights and crowd">Nightclub laser show</option>
+                    </optgroup>
+                    <optgroup label="💼 Business & Office">
+                        <option value="Businessman walking confidently through lobby">Business walk lobby</option>
+                        <option value="Stock market ticker scrolling numbers">Stock ticker scrolling</option>
+                        <option value="Handshake sealing business deal">Business handshake deal</option>
+                        <option value="Office worker typing rapidly on keyboard">Rapid keyboard typing</option>
+                        <option value="Presentation with graphs on screen">Business presentation graphs</option>
+                        <option value="Coffee cup on desk with paperwork">Office coffee desk</option>
+                        <option value="Signing important contract document">Contract signing closeup</option>
+                    </optgroup>
+                    <optgroup label="🎬 Cinema & Film">
+                        <option value="Film reel spinning on old projector">Film reel spinning</option>
+                        <option value="Clapperboard snapping before scene take">Clapperboard snap</option>
+                        <option value="Camera dolly moving on track for shot">Camera dolly track</option>
+                        <option value="Director calling action through megaphone">Director calling action</option>
+                        <option value="Movie theatre screen illuminating dark room">Theatre screen glow</option>
+                        <option value="Popcorn popping in cinema popper">Popcorn popping</option>
+                        <option value="Film strip with frames moving through">Film strip frames</option>
+                    </optgroup>
+                    <optgroup label="🚀 Space Exploration">
+                        <option value="Mars rover driving across red desert planet">Mars rover exploring</option>
+                        <option value="Satellite deploying solar panels in orbit">Satellite deployment</option>
+                        <option value="Space shuttle docking with space station">Shuttle docking station</option>
+                        <option value="Astronaut repairing equipment on spacewalk">Astronaut EVA repair</option>
+                        <option value="Lunar module landing on moon surface">Moon landing sequence</option>
+                        <option value="Telescope capturing distant galaxy image">Telescope galaxy capture</option>
+                        <option value="Solar flare erupting from sun surface">Solar flare eruption</option>
+                    </optgroup>
+                    <optgroup label="⚽ World Sports">
+                        <option value="Cricket batsman hitting six over boundary">Cricket six hit</option>
+                        <option value="Rugby player scoring try dive">Rugby try score</option>
+                        <option value="Volleyball player spiking ball over net">Volleyball spike</option>
+                        <option value="Hockey player taking powerful slap shot">Hockey slap shot</option>
+                        <option value="Table tennis ball bouncing in slow motion">Table tennis bounce</option>
+                        <option value="Archery arrow hitting bullseye target">Archery bullseye hit</option>
+                        <option value="Marathon runner crossing finish line exhausted">Marathon finish cross</option>
+                        <option value="Wrestling match with dramatic takedown">Wrestling takedown move</option>
+                    </optgroup>
+                    <optgroup label="🎨 Street Art & Graffiti">
+                        <option value="Artist creating large scale mural painting">Mural painting creation</option>
+                        <option value="Spray paint cans arranged in color gradient">Paint cans gradient</option>
+                        <option value="Stencil art being applied to brick wall">Stencil art application</option>
+                        <option value="3D street art optical illusion">3D street illusion</option>
+                        <option value="Graffiti tag being completed with final flourish">Tag final flourish</option>
+                        <option value="Artist sketching outline before painting">Sketch outline prep</option>
+                        <option value="Wheat paste poster being applied to wall">Wheat paste poster</option>
+                    </optgroup>
+                    <optgroup label="🌊 Extreme Water Sports">
+                        <option value="Jet ski jumping over ocean wave">Jet ski wave jump</option>
+                        <option value="Kite surfer being lifted high into air">Kite surfer airborne</option>
+                        <option value="Whitewater rafting through intense rapids">Whitewater rapids rafting</option>
+                        <option value="Cliff diver plunging into clear water">Cliff diving plunge</option>
+                        <option value="Wakeboarding trick with big splash">Wakeboard trick splash</option>
+                        <option value="Kayaker navigating waterfall drop">Kayak waterfall drop</option>
+                        <option value="Scuba diver descending into deep blue">Scuba deep descent</option>
+                    </optgroup>
+                    <optgroup label="🏰 Medieval & Historical">
+                        <option value="Knight in armor drawing sword from sheath">Knight drawing sword</option>
+                        <option value="Castle drawbridge lowering over moat">Drawbridge lowering</option>
+                        <option value="Medieval blacksmith forging sword blade">Medieval sword forging</option>
+                        <option value="Archer firing arrow from longbow">Longbow arrow release</option>
+                        <option value="Viking longship sailing through fog">Viking ship fog</option>
+                        <option value="Catapult launching projectile at fortress">Catapult launching</option>
+                        <option value="Hourglass with sand flowing through">Hourglass sand flowing</option>
+                    </optgroup>
+                    <optgroup label="🎃 Seasons & Holidays">
+                        <option value="Halloween pumpkin being carved with knife">Pumpkin carving closeup</option>
+                        <option value="Christmas tree lights twinkling in evening">Christmas tree twinkle</option>
+                        <option value="Easter eggs being dipped in dye">Easter egg dyeing</option>
+                        <option value="Thanksgiving turkey being carved at table">Turkey carving dinner</option>
+                        <option value="Valentine heart chocolate melting">Chocolate heart melting</option>
+                        <option value="Fourth of July flag waving proudly">Flag waving patriotic</option>
+                        <option value="Spring flowers emerging through melting snow">Spring snow flowers</option>
+                        <option value="Autumn leaves swirling in wind vortex">Autumn leaf vortex</option>
+                    </optgroup>
+                    <optgroup label="🔊 Sound & Music Visualization">
+                        <option value="Audio waveform pulsing with beat">Waveform pulse beat</option>
+                        <option value="Speaker cone vibrating with bass">Speaker bass vibration</option>
+                        <option value="Equalizer bars dancing to music">Equalizer bars dancing</option>
+                        <option value="Vinyl record spinning on turntable">Vinyl record spin</option>
+                        <option value="Sound waves rippling through water">Sound waves water</option>
+                        <option value="Tuning fork creating vibration ripples">Tuning fork ripples</option>
+                        <option value="Frequency visualization with particles">Frequency particle viz</option>
+                    </optgroup>
+                    <optgroup label="🏥 Emergency & Rescue">
+                        <option value="Ambulance rushing through city with sirens">Ambulance siren rush</option>
+                        <option value="Firefighter carrying person from burning building">Firefighter rescue carry</option>
+                        <option value="Helicopter air rescue mission over mountains">Helicopter mountain rescue</option>
+                        <option value="Paramedic performing CPR on patient">CPR life saving</option>
+                        <option value="Fire truck extending ladder to high rise">Fire truck ladder extend</option>
+                        <option value="Coast guard boat in rough seas rescue">Coast guard sea rescue</option>
+                        <option value="Search and rescue dog finding survivor">Rescue dog finding</option>
+                    </optgroup>
+                    <optgroup label="💍 Wedding & Romance">
+                        <option value="Wedding rings being exchanged in ceremony">Ring exchange ceremony</option>
+                        <option value="Bride walking down aisle with veil flowing">Bride aisle walk</option>
+                        <option value="Couple kissing under sunset sky">Couple sunset kiss</option>
+                        <option value="Rose petals being tossed at newlyweds">Rose petal toss</option>
+                        <option value="Proposal with ring box opening">Proposal ring reveal</option>
+                        <option value="Wedding bouquet being tossed in air">Bouquet toss catch</option>
+                        <option value="First dance as married couple">Wedding first dance</option>
+                    </optgroup>
+                    <optgroup label="🎪 Circus & Acrobatics">
+                        <option value="Tightrope walker balancing high above ground">Tightrope high balance</option>
+                        <option value="Contortionist bending into impossible position">Contortionist flex</option>
+                        <option value="Acrobat being launched from seesaw">Acrobat seesaw launch</option>
+                        <option value="Fire breather exhaling massive flame">Fire breather flame</option>
+                        <option value="Aerialist spinning on silk ribbons">Aerial silk spinning</option>
+                        <option value="Unicyclist juggling while riding">Unicycle juggling</option>
+                        <option value="Human cannonball being launched">Human cannonball launch</option>
+                    </optgroup>
+                    <optgroup label="🌋 Natural Disasters">
+                        <option value="Volcano erupting with lava explosion">Volcano lava eruption</option>
+                        <option value="Earthquake shaking causing building damage">Earthquake building shake</option>
+                        <option value="Tsunami wave approaching coastline">Tsunami wave approach</option>
+                        <option value="Wildfire spreading through dry forest">Wildfire forest spread</option>
+                        <option value="Landslide cascading down mountainside">Landslide mountain cascade</option>
+                        <option value="Flash flood rushing through canyon">Flash flood canyon rush</option>
+                        <option value="Hurricane winds bending palm trees">Hurricane palm trees</option>
+                    </optgroup>
+                    <optgroup label="🎯 Hobbies & Crafts">
+                        <option value="Knitting needles creating fabric pattern">Knitting needles pattern</option>
+                        <option value="Woodcarver sculpting detailed figure">Wood carving sculpture</option>
+                        <option value="Model airplane being assembled and painted">Model plane assembly</option>
+                        <option value="Stamp collector examining rare stamp">Stamp collecting examine</option>
+                        <option value="Quilter stitching colorful fabric patches">Quilting fabric patches</option>
+                        <option value="Photographer adjusting camera settings">Camera settings adjust</option>
+                        <option value="Origami master folding complex design">Complex origami fold</option>
+                        <option value="Coin collector organizing collection">Coin collection organize</option>
+                    </optgroup>
+                    <optgroup label="🏺 Archaeology & Ancient">
+                        <option value="Archaeologist brushing sand from ancient artifact">Artifact excavation brush</option>
+                        <option value="Egyptian hieroglyphics being revealed on wall">Hieroglyphics reveal</option>
+                        <option value="Dinosaur fossil being carefully extracted">Dinosaur fossil extract</option>
+                        <option value="Ancient scroll being unrolled carefully">Ancient scroll unroll</option>
+                        <option value="Mayan temple emerging from jungle overgrowth">Temple jungle emerge</option>
+                        <option value="Pottery shards being reassembled">Pottery reconstruction</option>
+                        <option value="Cave paintings illuminated by torchlight">Cave painting torch</option>
+                    </optgroup>
+                    <optgroup label="🌈 Colors & Light">
+                        <option value="Rainbow forming after thunderstorm clears">Rainbow storm clearing</option>
+                        <option value="Color powder exploding in celebration">Color powder explosion</option>
+                        <option value="Prism splitting white light into spectrum">Light spectrum prism</option>
+                        <option value="Aurora borealis shimmering in night sky">Aurora shimmering sky</option>
+                        <option value="Sunset painting sky in vibrant hues">Vibrant sunset hues</option>
+                        <option value="Neon lights reflecting in rain puddles">Neon puddle reflections</option>
+                        <option value="Stained glass casting colored shadows">Stained glass shadows</option>
+                        <option value="Bioluminescent plankton glowing in waves">Glowing plankton waves</option>
+                    </optgroup>
+                    <optgroup label="🎰 Casino & Games">
+                        <option value="Roulette wheel spinning with ball bouncing">Roulette wheel spin</option>
+                        <option value="Playing cards being shuffled and dealt">Card shuffle deal</option>
+                        <option value="Dice rolling and landing on lucky seven">Dice rolling seven</option>
+                        <option value="Slot machine reels spinning to jackpot">Slot machine jackpot</option>
+                        <option value="Poker chips being stacked and pushed">Poker chips stack</option>
+                        <option value="Chess pieces in strategic battle">Chess strategic move</option>
+                        <option value="Dominos falling in chain reaction">Domino chain fall</option>
+                    </optgroup>
+                    <optgroup label="🦖 Prehistoric & Dinosaurs">
+                        <option value="T-Rex roaring with powerful stance">T-Rex roar stance</option>
+                        <option value="Pterodactyl soaring over prehistoric landscape">Pterodactyl soaring</option>
+                        <option value="Triceratops charging with horns forward">Triceratops charging</option>
+                        <option value="Brachiosaurus eating from tall tree">Brachiosaurus tree eating</option>
+                        <option value="Velociraptor pack hunting prey">Velociraptor pack hunt</option>
+                        <option value="Meteor impact causing dinosaur extinction">Meteor extinction impact</option>
+                        <option value="Caveman discovering fire for first time">Caveman fire discovery</option>
+                    </optgroup>
+                    <optgroup label="🍺 Beverages & Drinks">
+                        <option value="Beer being poured with perfect foam head">Beer pour foam head</option>
+                        <option value="Cocktail being shaken by bartender">Cocktail shaker mixing</option>
+                        <option value="Tea leaves swirling in hot water">Tea leaves swirling</option>
+                        <option value="Soda bubbles fizzing and rising">Soda bubbles fizzing</option>
+                        <option value="Wine bottle being uncorked with pop">Wine uncork pop</option>
+                        <option value="Latte art being poured in coffee">Latte art pour</option>
+                        <option value="Smoothie ingredients blending together">Smoothie blending mix</option>
+                        <option value="Ice cubes dropping into glass with splash">Ice cube splash drop</option>
+                    </optgroup>
+                    <optgroup label="🌌 Mystical & Spiritual">
+                        <option value="Meditation pose with energy aura glowing">Meditation aura glow</option>
+                        <option value="Incense smoke rising in spiral pattern">Incense smoke spiral</option>
+                        <option value="Prayer beads being counted slowly">Prayer beads counting</option>
+                        <option value="Zen garden with rake creating patterns">Zen garden raking</option>
+                        <option value="Chakras aligning with colorful energy">Chakra alignment energy</option>
+                        <option value="Singing bowl resonating with vibration">Singing bowl resonance</option>
+                        <option value="Tarot cards being laid in spread">Tarot card spread</option>
+                        <option value="Dreamcatcher swaying in moonlight">Dreamcatcher moonlight</option>
+                    </optgroup>
+                    <optgroup label="🚂 Trains & Railways">
+                        <option value="Steam locomotive chugging with smoke billowing">Steam train billowing</option>
+                        <option value="Bullet train speeding past at station">Bullet train speed</option>
+                        <option value="Old railroad crossing gate lowering">Railroad gate lowering</option>
+                        <option value="Freight train cars rolling on tracks">Freight train rolling</option>
+                        <option value="Train entering dark mountain tunnel">Train tunnel entry</option>
+                        <option value="Railway switch changing track direction">Railway switch change</option>
+                        <option value="Subway train doors opening at platform">Subway doors opening</option>
+                    </optgroup>
+                    <optgroup label="🦈 Underwater Creatures">
+                        <option value="Great white shark gliding through ocean depths">Great white shark glide</option>
+                        <option value="Octopus camouflaging and changing colors">Octopus color change</option>
+                        <option value="Manta ray gracefully swimming with wings">Manta ray swimming</option>
+                        <option value="School of fish moving in synchronized pattern">Fish school pattern</option>
+                        <option value="Sea dragon floating among kelp forest">Sea dragon kelp</option>
+                        <option value="Hammerhead shark circling in blue water">Hammerhead circling</option>
+                        <option value="Cuttlefish displaying hypnotic color patterns">Cuttlefish patterns</option>
+                        <option value="Moray eel emerging from coral hideout">Moray eel emerge</option>
+                    </optgroup>
+                    <optgroup label="🏗️ Construction & Building">
+                        <option value="Wrecking ball demolishing old building">Wrecking ball demolish</option>
+                        <option value="Crane lifting heavy steel beam">Crane lifting beam</option>
+                        <option value="Concrete being poured into foundation">Concrete foundation pour</option>
+                        <option value="Bulldozer pushing pile of dirt">Bulldozer dirt push</option>
+                        <option value="Jackhammer breaking up concrete pavement">Jackhammer concrete break</option>
+                        <option value="Construction worker welding steel frame">Worker welding frame</option>
+                        <option value="Skyscraper time-lapse being built">Skyscraper construction lapse</option>
+                        <option value="Cement mixer rotating and mixing">Cement mixer rotating</option>
+                    </optgroup>
+                    <optgroup label="🎭 Theatre & Broadway">
+                        <option value="Broadway dancer performing high kick routine">Broadway high kick</option>
+                        <option value="Actor applying stage makeup in mirror">Stage makeup application</option>
+                        <option value="Stage lights transitioning during scene change">Stage lights transition</option>
+                        <option value="Costume designer fitting elaborate dress">Costume fitting dress</option>
+                        <option value="Ensemble cast taking final bow">Cast final bow</option>
+                        <option value="Prop master setting stage for scene">Prop master staging</option>
+                        <option value="Orchestra pit musicians playing score">Orchestra pit playing</option>
+                    </optgroup>
+                    <optgroup label="🌪️ Extreme Weather">
+                        <option value="Waterspout forming over ocean surface">Waterspout formation</option>
+                        <option value="Dust devil spinning across desert">Dust devil desert spin</option>
+                        <option value="Hail storm with giant ice chunks falling">Giant hail falling</option>
+                        <option value="Blizzard with whiteout conditions">Blizzard whiteout</option>
+                        <option value="Sandstorm engulfing desert city">Sandstorm city engulf</option>
+                        <option value="Ice storm coating trees in crystal">Ice storm tree coating</option>
+                        <option value="Microburst wind slamming into ground">Microburst wind slam</option>
+                        <option value="Heat waves shimmering over asphalt">Heat waves shimmer</option>
+                    </optgroup>
+                    <optgroup label="🎪 Magic & Illusions">
+                        <option value="Magician making object levitate in air">Levitation magic trick</option>
+                        <option value="Card trick with cards cascading between hands">Card cascade trick</option>
+                        <option value="Disappearing act with smoke and mirrors">Disappearing smoke act</option>
+                        <option value="Escape artist breaking free from chains">Chain escape artist</option>
+                        <option value="Sword swallowing performance closeup">Sword swallowing act</option>
+                        <option value="Mind reader revealing audience thoughts">Mind reading reveal</option>
+                        <option value="Sleight of hand coin manipulation">Coin manipulation trick</option>
+                    </optgroup>
+                    <optgroup label="🏔️ Mountain Activities">
+                        <option value="Ice climber ascending frozen waterfall">Ice climbing ascent</option>
+                        <option value="Base jumper leaping from mountain peak">Base jump mountain leap</option>
+                        <option value="Mountain biker descending steep rocky trail">MTB steep descent</option>
+                        <option value="Alpinist rappelling down cliff face">Alpinist rappelling</option>
+                        <option value="Avalanche safety team deploying charges">Avalanche control blast</option>
+                        <option value="Mountain rescue helicopter hovering">Mountain rescue hover</option>
+                        <option value="Mountaineer planting flag on summit">Summit flag planting</option>
+                    </optgroup>
+                    <optgroup label="🎨 Digital Art & VFX">
+                        <option value="3D model being wireframed and textured">3D wireframe model</option>
+                        <option value="Green screen effect being composited">Green screen composite</option>
+                        <option value="Motion graphics elements assembling">Motion graphics build</option>
+                        <option value="Particle system creating digital explosion">Particle explosion VFX</option>
+                        <option value="CGI character being rigged and animated">CGI character rig</option>
+                        <option value="Virtual camera flying through 3D scene">Virtual camera flight</option>
+                        <option value="Photoshop layers revealing final design">Photoshop layers reveal</option>
+                    </optgroup>
+                    <optgroup label="🍕 Fast Food & Street Food">
+                        <option value="Taco being assembled with fresh ingredients">Taco assembly fresh</option>
+                        <option value="Hot dog with mustard being squeezed on">Hot dog mustard squeeze</option>
+                        <option value="Ramen bowl with noodles being lifted">Ramen noodle lift</option>
+                        <option value="French fries being salted and served">Fries salt serve</option>
+                        <option value="Kebab meat being sliced from rotating spit">Kebab spit slicing</option>
+                        <option value="Crepe being flipped on street cart">Crepe cart flip</option>
+                        <option value="Pretzel being twisted into shape">Pretzel twist shape</option>
+                        <option value="Ice cream cone with sprinkles being dipped">Ice cream sprinkle dip</option>
+                    </optgroup>
+                    <optgroup label="🦅 Birds of Prey">
+                        <option value="Hawk diving at high speed toward prey">Hawk diving speed</option>
+                        <option value="Falcon catching bird mid-flight">Falcon mid-flight catch</option>
+                        <option value="Owl silent flight through dark forest">Owl silent flight</option>
+                        <option value="Eagle spreading massive wings on perch">Eagle wing spread</option>
+                        <option value="Osprey plucking fish from water">Osprey fish pluck</option>
+                        <option value="Kestrel hovering while hunting">Kestrel hover hunt</option>
+                        <option value="Vulture circling above carcass">Vulture circling above</option>
+                    </optgroup>
+                    <optgroup label="⚗️ Laboratory & Science">
+                        <option value="Liquid being pipetted into test tube">Pipette liquid transfer</option>
+                        <option value="Petri dish with bacteria colonies growing">Bacteria culture growing</option>
+                        <option value="Bunsen burner flame adjusting to blue">Bunsen burner flame</option>
+                        <option value="Centrifuge spinning samples at high speed">Centrifuge spinning</option>
+                        <option value="Chemical titration color change endpoint">Titration color change</option>
+                        <option value="Microscope slide being examined">Microscope examination</option>
+                        <option value="Dry ice sublimating with vapor clouds">Dry ice sublimation</option>
+                        <option value="Electric arc jumping between electrodes">Electric arc jump</option>
+                    </optgroup>
+                    <optgroup label="🎸 Rock & Metal Music">
+                        <option value="Electric guitarist shredding solo with effects">Guitar shredding solo</option>
+                        <option value="Bass player slapping strings aggressively">Bass slap technique</option>
+                        <option value="Drummer doing double bass pedal blast">Double bass blast</option>
+                        <option value="Singer screaming into microphone">Metal vocal scream</option>
+                        <option value="Mosh pit crowd surfing and jumping">Mosh pit crowd surf</option>
+                        <option value="Guitar being smashed on stage">Guitar stage smash</option>
+                        <option value="Amplifier stack with glowing tubes">Amp stack glowing</option>
+                    </optgroup>
+                    <optgroup label="🌸 Japanese Culture">
+                        <option value="Geisha applying white makeup carefully">Geisha makeup ritual</option>
+                        <option value="Tea ceremony master pouring matcha">Tea ceremony pour</option>
+                        <option value="Samurai drawing katana from sheath">Katana sword draw</option>
+                        <option value="Koi fish swimming in temple pond">Koi temple pond</option>
+                        <option value="Bonsai tree being carefully pruned">Bonsai pruning care</option>
+                        <option value="Sumo wrestlers facing off in ring">Sumo wrestler standoff</option>
+                        <option value="Paper lanterns illuminating at festival">Lantern festival glow</option>
+                        <option value="Calligraphy brush creating kanji character">Kanji brush stroke</option>
+                    </optgroup>
+                    <optgroup label="🏄 Surfing & Wave Riding">
+                        <option value="Big wave surfer riding pipeline barrel">Pipeline barrel ride</option>
+                        <option value="Surfer wiping out in dramatic crash">Surfing wipeout crash</option>
+                        <option value="Longboarder doing nose ride on wave">Longboard nose ride</option>
+                        <option value="Surfer duck diving under wave">Duck dive under wave</option>
+                        <option value="Multiple surfers on same wave">Multiple wave surfers</option>
+                        <option value="Surfboard being waxed before session">Surfboard wax prep</option>
+                        <option value="Aerial surfing trick with rotation">Surf aerial rotation</option>
+                    </optgroup>
+                    <optgroup label="💎 Gems & Minerals">
+                        <option value="Diamond being cut by expert jeweler">Diamond cutting process</option>
+                        <option value="Geode being cracked open revealing crystals">Geode crack reveal</option>
+                        <option value="Amethyst crystal cluster rotating">Amethyst cluster rotate</option>
+                        <option value="Gold nugget being extracted from rock">Gold nugget extract</option>
+                        <option value="Opal showing color play in light">Opal color play</option>
+                        <option value="Crystal formation growing in time-lapse">Crystal growth lapse</option>
+                        <option value="Ruby being polished to shine">Ruby polish shine</option>
+                    </optgroup>
+                    <optgroup label="🎯 Target Sports">
+                        <option value="Dart hitting bullseye on dartboard">Dart bullseye hit</option>
+                        <option value="Arrow splitting another arrow Robin Hood style">Robin Hood arrow split</option>
+                        <option value="Axe throwing and sticking in target">Axe throw stick</option>
+                        <option value="Knife thrower hitting target outline">Knife throw outline</option>
+                        <option value="Skeet shooting clay pigeon exploding">Skeet clay explosion</option>
+                        <option value="Bowling ball striking perfect strike">Bowling perfect strike</option>
+                        <option value="Frisbee golf disc landing in basket">Frisbee golf basket</option>
+                    </optgroup>
+                    <optgroup label="🌺 Tropical Paradise">
+                        <option value="Tiki torch being lit at beach resort">Tiki torch lighting</option>
+                        <option value="Tropical cocktail with umbrella by pool">Tropical poolside drink</option>
+                        <option value="Hammock swaying between palms on beach">Beach hammock sway</option>
+                        <option value="Waterfall plunge pool in jungle">Jungle waterfall pool</option>
+                        <option value="Exotic bird perched in tropical tree">Exotic bird perch</option>
+                        <option value="Fruit being cut revealing vibrant interior">Tropical fruit cut</option>
+                        <option value="Snorkeler exploring vibrant coral">Coral snorkeling explore</option>
+                    </optgroup>
+                    <optgroup label="🚁 Drones & Aerial Tech">
+                        <option value="Racing drone flying through obstacle gates">Racing drone gates</option>
+                        <option value="Delivery drone landing with package">Delivery drone landing</option>
+                        <option value="Agricultural drone spraying crops">Ag drone crop spray</option>
+                        <option value="Swarm of drones performing light show">Drone swarm show</option>
+                        <option value="FPV drone dive through narrow gap">FPV narrow gap dive</option>
+                        <option value="Inspection drone checking power lines">Inspection drone lines</option>
+                        <option value="Underwater drone exploring shipwreck">Underwater drone wreck</option>
+                    </optgroup>
+                    <optgroup label="🎨 Body Art & Tattoos">
+                        <option value="Tattoo artist working on detailed sleeve">Tattoo sleeve detail</option>
+                        <option value="Henna being applied in intricate pattern">Henna pattern apply</option>
+                        <option value="Body paint transforming model into art">Body paint transformation</option>
+                        <option value="Airbrush tattoo being sprayed on skin">Airbrush tattoo spray</option>
+                        <option value="Piercing being performed by professional">Professional piercing</option>
+                        <option value="UV blacklight tattoo glowing in dark">UV tattoo glow</option>
+                        <option value="Makeup artist creating face paint design">Face paint design create</option>
+                    </optgroup>
+                    <optgroup label="🏛️ Museums & Galleries">
+                        <option value="Famous painting being examined closely">Painting closeup exam</option>
+                        <option value="Museum visitor admiring sculpture">Sculpture admiration</option>
+                        <option value="Art gallery lights highlighting artwork">Gallery lights art</option>
+                        <option value="Restoration expert cleaning old masterpiece">Art restoration clean</option>
+                        <option value="Interactive exhibit engaging children">Interactive exhibit kids</option>
+                        <option value="Museum guard watching valuable art">Museum guard watch</option>
+                        <option value="Ancient artifact behind glass case">Artifact display case</option>
+                    </optgroup>
+                </select>
+                <textarea id="ideaInput" placeholder="Or type your own idea here... (e.g., A cat playing piano in space)" style="margin-top: 12px;"></textarea>
+            </div>
+
+            <div class="input-group">
+                <label>Video Style</label>
+                <div class="style-grid">
+                    <button class="style-btn active" data-style="cinematic">🎥 Cinematic</button>
+                    <button class="style-btn" data-style="animated">✨ Animated</button>
+                    <button class="style-btn" data-style="realistic">📸 Realistic</button>
+                    <button class="style-btn" data-style="abstract">🎨 Abstract</button>
+                </div>
+            </div>
+
+            <div class="input-group">
+                <label>Mood</label>
+                <select id="moodSelect">
+                    <option value="energetic">Energetic</option>
+                    <option value="calm">Calm</option>
+                    <option value="dramatic">Dramatic</option>
+                    <option value="playful">Playful</option>
+                    <option value="mysterious">Mysterious</option>
+                    <option value="uplifting">Uplifting</option>
+                </select>
+            </div>
+
+            <button class="btn btn-primary" id="generateBtn">✨ Generate Prompt</button>
+            <button class="btn btn-secondary" id="enhanceBtn" style="display:none;">🚀 Enhance Prompt</button>
+
+            <div class="loading" id="loading">
+                <div class="spinner"></div>
+                <p>Crafting your perfect prompt...</p>
+            </div>
+
+            <div class="result-box" id="resultBox">
+                <div class="result-header">
+                    <h3>Generated Prompt</h3>
+                    <button class="copy-btn" id="copyBtn">📋 Copy</button>
+                </div>
+                <div class="result-text" id="resultText"></div>
+            </div>
+        </div>
+
+        <div class="card history">
+            <div class="history-header">
+                <h3>Recent Prompts</h3>
+                <button class="clear-history" id="clearHistory">Clear All</button>
+            </div>
+            <div id="historyList">
+                <div class="history-empty">No prompts generated yet</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let selectedStyle = 'cinematic';
+        let currentPrompt = '';
+        let promptHistory = [];
+
+        const styleDetails = {
+            cinematic: {
+                camera: ['smooth dolly shot', 'crane shot rising', 'slow zoom in', 'tracking shot', 'steadicam following'],
+                lighting: ['golden hour glow', 'dramatic side lighting', 'soft natural light', 'rim lighting', 'moody shadows'],
+                atmosphere: ['atmospheric depth', 'lens flare catching', 'bokeh in background', 'cinematic grain', 'film-like quality']
+            },
+            animated: {
+                camera: ['dynamic camera swirl', 'bouncy camera movement', 'whimsical pan', 'playful zoom', 'spinning transition'],
+                lighting: ['vibrant colors', 'glowing highlights', 'saturated hues', 'magical sparkles', 'cartoon shading'],
+                atmosphere: ['exaggerated motion', 'stylized effects', 'smooth animation', 'fluid movement', 'cel-shaded look']
+            },
+            realistic: {
+                camera: ['handheld footage', 'natural camera movement', 'documentary-style shot', 'POV perspective', 'static wide shot'],
+                lighting: ['natural daylight', 'realistic shadows', 'ambient lighting', 'authentic color grade', 'true-to-life tones'],
+                atmosphere: ['photorealistic detail', 'natural depth of field', 'authentic textures', 'real-world physics', 'genuine atmosphere']
+            },
+            abstract: {
+                camera: ['kaleidoscopic rotation', 'disorienting angles', 'fragmented perspective', 'fluid morphing', 'experimental framing'],
+                lighting: ['surreal color palette', 'neon accents', 'prismatic lighting', 'ethereal glow', 'dramatic contrast'],
+                atmosphere: ['dreamlike quality', 'abstract shapes', 'fluid transitions', 'geometric patterns', 'artistic distortion']
+            }
+        };
+
+        const moodDetails = {
+            energetic: ['fast-paced action', 'dynamic movement', 'vibrant energy', 'quick cuts feel', 'intense motion'],
+            calm: ['peaceful atmosphere', 'gentle movement', 'serene mood', 'tranquil pacing', 'soothing rhythm'],
+            dramatic: ['intense tension', 'powerful emotion', 'epic scale', 'heightened stakes', 'compelling narrative'],
+            playful: ['fun and whimsical', 'lighthearted tone', 'joyful energy', 'cheerful vibe', 'bouncy feel'],
+            mysterious: ['enigmatic atmosphere', 'subtle intrigue', 'shadowy ambiance', 'curious tension', 'cryptic mood'],
+            uplifting: ['inspiring feeling', 'hopeful tone', 'positive energy', 'bright atmosphere', 'optimistic mood']
+        };
+
+        // Style selection
+        document.querySelectorAll('.style-btn').forEach(btn => {
+            btn.addEventListener('click', function() {
+                document.querySelectorAll('.style-btn').forEach(b => b.classList.remove('active'));
+                this.classList.add('active');
+                selectedStyle = this.dataset.style;
+            });
+        });
+
+        // Quick idea selection
+        document.getElementById('ideaSelect').addEventListener('change', function() {
+            if (this.value) {
+                document.getElementById('ideaInput').value = this.value;
+            }
+        });
+
+        function getRandom(arr) {
+            return arr[Math.floor(Math.random() * arr.length)];
+        }
+
+        function generatePrompt(idea, style, mood, enhance = false) {
+            const styleInfo = styleDetails[style];
+            const camera = getRandom(styleInfo.camera);
+            const lighting = getRandom(styleInfo.lighting);
+            const atmosphere = getRandom(styleInfo.atmosphere);
+            const moodDesc = getRandom(moodDetails[mood]);
+
+            let prompt = '';
+
+            if (enhance) {
+                prompt = `Enhanced 8-second ${style} video: ${idea}. Opening with ${camera}, revealing intricate details with ${lighting} that emphasizes ${moodDesc}. The scene unfolds with ${atmosphere}, creating a captivating visual journey. Every frame meticulously composed with professional color grading and seamless transitions, building to a powerful final moment that leaves lasting impact.`;
+            } else {
+                prompt = `8-second ${style} video: ${idea}. Shot with ${camera}, featuring ${lighting}. The scene captures ${moodDesc} with ${atmosphere}. Smooth, professional execution with attention to visual storytelling.`;
+            }
+
+            return prompt;
+        }
+
+        // Generate prompt
+        document.getElementById('generateBtn').addEventListener('click', function() {
+            const idea = document.getElementById('ideaInput').value.trim();
+            const mood = document.getElementById('moodSelect').value;
+            
+            if (!idea) {
+                alert('Please describe your video idea or select one from the dropdown!');
+                return;
+            }
+
+            const loading = document.getElementById('loading');
+            const resultBox = document.getElementById('resultBox');
+            const generateBtn = document.getElementById('generateBtn');
+            const enhanceBtn = document.getElementById('enhanceBtn');
+            
+            loading.classList.add('show');
+            resultBox.classList.remove('show');
+            generateBtn.disabled = true;
+
+            // Simulate processing time
+            setTimeout(() => {
+                const prompt = generatePrompt(idea, selectedStyle, mood, false);
+                
+                currentPrompt = prompt;
+                document.getElementById('resultText').textContent = prompt;
+                resultBox.classList.add('show');
+                enhanceBtn.style.display = 'block';
+                
+                addToHistory(prompt);
+                
+                loading.classList.remove('show');
+                generateBtn.disabled = false;
+            }, 1500);
+        });
+
+        // Enhance prompt
+        document.getElementById('enhanceBtn').addEventListener('click', function() {
+            if (!currentPrompt) return;
+
+            const idea = document.getElementById('ideaInput').value.trim();
+            const mood = document.getElementById('moodSelect').value;
+
+            const loading = document.getElementById('loading');
+            const resultBox = document.getElementById('resultBox');
+            const enhanceBtn = document.getElementById('enhanceBtn');
+            
+            loading.classList.add('show');
+            resultBox.classList.remove('show');
+            enhanceBtn.disabled = true;
+
+            setTimeout(() => {
+                const enhanced = generatePrompt(idea, selectedStyle, mood, true);
+                
+                currentPrompt = enhanced;
+                document.getElementById('resultText').textContent = enhanced;
+                resultBox.classList.add('show');
+                
+                addToHistory(enhanced);
+                
+                loading.classList.remove('show');
+                enhanceBtn.disabled = false;
+            }, 1500);
+        });
+
+        // Copy to clipboard
+        document.getElementById('copyBtn').addEventListener('click', function() {
+            const text = document.getElementById('resultText').textContent;
+            navigator.clipboard.writeText(text).then(() => {
+                this.textContent = '✓ Copied!';
+                setTimeout(() => {
+                    this.textContent = '📋 Copy';
+                }, 2000);
+            });
+        });
+
+        // History management
+        function addToHistory(prompt) {
+            promptHistory.unshift(prompt);
+            if (promptHistory.length > 5) promptHistory.pop();
+            updateHistoryDisplay();
+        }
+
+        function updateHistoryDisplay() {
+            const historyList = document.getElementById('historyList');
+            
+            if (promptHistory.length === 0) {
+                historyList.innerHTML = '<div class="history-empty">No prompts generated yet</div>';
+                return;
+            }
+
+            historyList.innerHTML = promptHistory.map((prompt, i) => 
+                `<div class="history-item" data-index="${i}">${prompt}</div>`
+            ).join('');
+
+            document.querySelectorAll('.history-item').forEach(item => {
+                item.addEventListener('click', function() {
+                    const prompt = promptHistory[this.dataset.index];
+                    currentPrompt = prompt;
+                    document.getElementById('resultText').textContent = prompt;
+                    document.getElementById('resultBox').classList.add('show');
+                    document.getElementById('enhanceBtn').style.display = 'block';
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                });
+            });
+        }
+
+        document.getElementById('clearHistory').addEventListener('click', function() {
+            if (confirm('Clear all prompt history?')) {
+                promptHistory = [];
+                updateHistoryDisplay();
+            }
+        });
+    </script>
+</body>
+</html>
